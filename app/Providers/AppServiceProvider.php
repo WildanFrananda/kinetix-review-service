@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Clients\GrpcInsightEmotionClient;
 use App\Clients\GrpcOrderClient;
+use App\Clients\NullInsightEmotionClient;
 use App\Console\OctaneServerExitWait;
+use App\Contracts\Clients\InsightEmotionClientInterface;
 use App\Contracts\Clients\OrderClientInterface;
 use App\Contracts\Observability\MetricStoreInterface;
 use App\Contracts\Repositories\DriverRatingRepositoryInterface;
@@ -34,6 +37,21 @@ class AppServiceProvider extends ServiceProvider {
                 self::configured("services.order_service.grpc_url", "ORDER_SERVICE_GRPC_URL")
             );
         });
+
+        $this->app->singleton(
+            InsightEmotionClientInterface::class,
+            static function (Application $app): InsightEmotionClientInterface {
+                $url = config("services.insight_service.grpc_url");
+                if (! is_string($url) || trim($url) === "") {
+                    return new NullInsightEmotionClient;
+                }
+
+                return new GrpcInsightEmotionClient(
+                    $app->make(MetricsRegistry::class),
+                    trim($url)
+                );
+            }
+        );
 
         $this->app->singleton(MetricStoreInterface::class, static function (): MetricStoreInterface {
             return new FileMetricStore((string) config("metrics.store_file"));

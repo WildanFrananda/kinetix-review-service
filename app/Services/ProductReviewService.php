@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Contracts\Clients\InsightEmotionClientInterface;
 use App\Contracts\Clients\OrderClientInterface;
 use App\Contracts\Repositories\ProductReviewRepositoryInterface;
 use App\Models\ProductReview;
 use App\Security\AccessClaims;
 use InvalidArgumentException;
+use Throwable;
 
 class ProductReviewService {
     public function __construct(
         private readonly ProductReviewRepositoryInterface $repository,
-        private readonly OrderClientInterface $orderClient
+        private readonly OrderClientInterface $orderClient,
+        private readonly ?InsightEmotionClientInterface $insightEmotionClient = null
     ) {}
 
     public function createReview(AccessClaims $caller, array $data): ProductReview {
@@ -39,7 +42,7 @@ class ProductReviewService {
             throw new InvalidArgumentException("Product was not purchased in this order.");
         }
 
-        return $this->repository->create([
+        $review = $this->repository->create([
             "order_id" => $orderId,
             "customer_principal_id" => $caller->principalId,
             "product_id" => $data["product_id"],
@@ -47,6 +50,15 @@ class ProductReviewService {
             "rating" => $data["rating"],
             "comment" => $data["comment"] ?? null,
         ]);
+
+        if ($this->insightEmotionClient !== null && is_string($review->comment) && trim($review->comment) !== "") {
+            try {
+                $this->insightEmotionClient->observeReviewEmotion($review->comment);
+            } catch (Throwable) {
+            }
+        }
+
+        return $review;
     }
 
     public function getProductReviewSummary(string $productId, int $page): array {

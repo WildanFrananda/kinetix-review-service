@@ -22,6 +22,16 @@ final class MetricsRegistry {
 
     public const ORDER_METHOD = "/order.v1.OrderService/GetOrderDetails";
 
+    public const INSIGHT_PEER = "insight";
+
+    public const INSIGHT_EMOTION_METHOD = "/insight.v1.InsightService/ClassifyReviewEmotion";
+
+    private const SHADOW_OUTCOMES = ["scored", "unscored", "error", "short_circuit"];
+
+    private const SHADOW_EMOTIONS = ["anger", "fear", "happy", "love", "sadness", "none"];
+
+    private const SHADOW_SENTIMENTS = ["positive", "negative", "unknown", "none"];
+
     private const DURATION_BUCKETS = [
         0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0,
     ];
@@ -35,6 +45,8 @@ final class MetricsRegistry {
     private readonly CounterFamily $grpcClientCalls;
 
     private readonly CounterFamily $grpcClientShortCircuits;
+
+    private readonly CounterFamily $reviewEmotionShadowScores;
 
     private readonly CounterFamily $storeWriteFailures;
 
@@ -76,6 +88,14 @@ final class MetricsRegistry {
             ["peer"]
         );
 
+        $this->reviewEmotionShadowScores = new CounterFamily(
+            $this->store,
+            "kinetix_review_emotion_shadow_scores_total",
+            "Non-blocking shadow review emotion scores observed from insight-service, by outcome, "
+                . "top emotion and sentiment.",
+            ["outcome", "top_emotion", "sentiment"]
+        );
+
         $this->storeWriteFailures = new CounterFamily(
             $this->workerLocal,
             "kinetix_metric_store_write_failures_total",
@@ -99,6 +119,7 @@ final class MetricsRegistry {
         $this->httpDuration->initialise(["GET", self::SCRAPE_ROUTE]);
         $this->grpcClientCalls->initialise([self::ORDER_PEER, self::ORDER_METHOD, "OK"]);
         $this->grpcClientShortCircuits->initialise([self::ORDER_PEER]);
+        $this->reviewEmotionShadowScores->initialise(["scored", "happy", "positive"]);
 
         $this->commit();
     }
@@ -124,6 +145,16 @@ final class MetricsRegistry {
         $this->commit();
     }
 
+    public function recordReviewEmotionShadow(string $outcome, string $topEmotion, string $sentiment): void {
+        $normOutcome = in_array($outcome, self::SHADOW_OUTCOMES, true) ? $outcome : "error";
+        $normEmotion = in_array($topEmotion, self::SHADOW_EMOTIONS, true) ? $topEmotion : "none";
+        $normSentiment = in_array($sentiment, self::SHADOW_SENTIMENTS, true) ? $sentiment : "unknown";
+
+        $this->reviewEmotionShadowScores->increment([$normOutcome, $normEmotion, $normSentiment]);
+
+        $this->commit();
+    }
+
     /**
      * @throws MetricStoreUnavailableException
      */
@@ -135,6 +166,7 @@ final class MetricsRegistry {
             . $this->httpDuration->render($samples)
             . $this->grpcClientCalls->render($samples)
             . $this->grpcClientShortCircuits->render($samples)
+            . $this->reviewEmotionShadowScores->render($samples)
             . $this->storeWriteFailures->render($local)
             . $this->buildInfo->render();
     }
