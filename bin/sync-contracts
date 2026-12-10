@@ -13,8 +13,8 @@ set -eu
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="https://github.com/WildanFrananda/kinetix-contracts.git"
-TAG="v1.3.0"
-COMMIT="edc6c266cdd62d3635f96a14c796289f98447197"
+TAG="v1.11.0"
+COMMIT="e3395e8890ff761049d6648d3e91f42d3f3e3b5c"
 DEST="$HERE/.contracts"
 
 if [ -d "$DEST/.git" ]; then
@@ -38,6 +38,11 @@ fi
 
 test -f "$DEST/proto/order/v1/order.proto" || {
   echo "$TAG has no proto/order/v1/order.proto"
+  exit 1
+}
+
+test -f "$DEST/proto/insight/v1/insight.proto" || {
+  echo "$TAG has no proto/insight/v1/insight.proto"
   exit 1
 }
 

@@ -11,11 +11,12 @@ RUN apk add --no-cache git protobuf protobuf-dev \
   && mkdir -p generated \
   && protoc --php_out=generated -I .contracts/proto \
        .contracts/proto/order/v1/order.proto .contracts/proto/common/v1/common.proto \
-       .contracts/proto/review/v1/review.proto \
+       .contracts/proto/review/v1/review.proto .contracts/proto/insight/v1/insight.proto \
   && apk del protobuf protobuf-dev
 
 COPY generated/Order/V1/OrderServiceClient.php ./generated/Order/V1/OrderServiceClient.php
 COPY generated/Review/V1/ReviewEvidenceServiceInterface.php ./generated/Review/V1/ReviewEvidenceServiceInterface.php
+COPY generated/Insight/V1/InsightServiceClient.php ./generated/Insight/V1/InsightServiceClient.php
 
 RUN composer install \
       --no-dev \

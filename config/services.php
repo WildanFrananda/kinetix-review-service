@@ -20,4 +20,8 @@ return [
     "order_service" => [
         "grpc_url" => env("ORDER_SERVICE_GRPC_URL"),
     ],
+
+    "insight_service" => [
+        "grpc_url" => env("INSIGHT_SERVICE_GRPC_URL"),
+    ],
 ];

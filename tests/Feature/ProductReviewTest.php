@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Clients\OrderDetails;
+use App\Clients\ReviewEmotionScore;
+use App\Contracts\Clients\InsightEmotionClientInterface;
 use App\Contracts\Clients\OrderClientInterface;
 use App\Security\TokenVerifier;
 use Firebase\JWT\JWT;
@@ -437,4 +439,41 @@ it("reads a merchant's reviews as the ones bought from that merchant", function 
     $response->assertStatus(200)
         ->assertJson(["total_reviews" => 1, "average_rating" => 2])
         ->assertJsonMissingPath("data.0.customer_principal_id");
+});
+
+it("observes review emotion in shadow mode without blocking review creation on failure", function () {
+    $this->fakeOrderClient->addOrder(deliveredOrder("5f2b8c1e-4a7d-4e93-b6c0-1d8e2f3a4b01"));
+    $observed = [];
+
+    $this->app->instance(
+        InsightEmotionClientInterface::class,
+        new class($observed) implements InsightEmotionClientInterface {
+            /** @param array<int, string> $observed */
+            public function __construct(private array &$observed) {}
+
+            public function observeReviewEmotion(string $reviewText): ?ReviewEmotionScore {
+                $this->observed[] = $reviewText;
+
+                throw new RuntimeException("simulated insight outage");
+            }
+        }
+    );
+
+    $response = $this->withHeaders(IdentityTokens::bearer())
+        ->postJson(
+            "/api/v1/reviews/products",
+            [
+                "order_id" => "5f2b8c1e-4a7d-4e93-b6c0-1d8e2f3a4b01",
+                "product_id" => "TSHIRT-BLK-M",
+                "rating" => 5,
+                "comment" => "Barang bagus banget, pengiriman cepat!",
+            ]
+        );
+
+    $response->assertStatus(201)->assertJson([
+        "product_id" => "TSHIRT-BLK-M",
+        "rating" => 5,
+        "comment" => "Barang bagus banget, pengiriman cepat!",
+    ]);
+    expect($observed)->toBe(["Barang bagus banget, pengiriman cepat!"]);
 });
