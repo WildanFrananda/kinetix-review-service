@@ -271,7 +271,9 @@ same client, so the race was latent; v1.1.0 only moved the timing.
 `GrpcOrderClient` therefore builds its stub inside `ProcessWideLock` on `storage/framework/grpc-setup.lock`.
 `flock` serialises threads as well as processes, because each `fopen` is an open file description of its own.
 It also asks for `force_new`, so its channel never enters the shared tables: each worker owns one channel, which
-ends with the worker, every 500 requests. In the lab at 48 workers the old image segfaulted twice in 20 boots
+ends with the worker, every 2000 requests (`--max-requests=2000`, raised from 500 together with an explicit
+`--workers=4` so a container capped at 2 vCPU does not spawn 13 host-CPU threads that thrash CPU and contend
+on `grpc-setup.lock` during load spikes). In the lab at 48 workers the old image segfaulted twice in 20 boots
 and this one never in 40. Build any other ext-grpc client in the HTTP process the same way. review-grpc is not
 affected: RoadRunner's workers are processes, not threads.
 

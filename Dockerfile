@@ -94,5 +94,6 @@ CMD ["php", "artisan", "octane:start", \
      "--server=frankenphp", \
      "--host=0.0.0.0", \
      "--port=8002", \
-     "--max-requests=500", \
+     "--workers=4", \
+     "--max-requests=2000", \
      "--log-level=WARN"]
