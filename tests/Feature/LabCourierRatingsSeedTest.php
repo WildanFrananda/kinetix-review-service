@@ -101,6 +101,10 @@ it("rolls back earlier inserts when a later rating fails inside the transaction"
         public function getTotalCountByDriverId(string $driverPrincipalId): int {
             return $this->inner->getTotalCountByDriverId($driverPrincipalId);
         }
+
+        public function findByOrderAndCustomer(string $orderId, string $customerPrincipalId): ?DriverRating {
+            return $this->inner->findByOrderAndCustomer($orderId, $customerPrincipalId);
+        }
     };
 
     $seed = new CourierRatingsSeed($failingOnSecond);

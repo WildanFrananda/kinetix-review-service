@@ -11,15 +11,14 @@ use App\Services\OrderReviewStatusService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 it("normalizes order id and returns caller's reviews and driver rating", function () {
-    $recordedProductLookup = null;
-    $recordedDriverLookup = null;
-
     $review = new ProductReview(["product_id" => "SKU-1", "rating" => 5, "comment" => "Great"]);
     $driverRating = new DriverRating(["driver_principal_id" => "drv-1", "rating" => 4, "comment" => "Fast"]);
 
-    $productRepo = new class($review, $recordedProductLookup) implements ProductReviewRepositoryInterface {
-        /** @param ?array{0: string, 1: string} $recorded */
-        public function __construct(private ProductReview $review, private mixed &$recorded) {}
+    $productRepo = new class($review) implements ProductReviewRepositoryInterface {
+        /** @var ?array{0: string, 1: string} */
+        public ?array $recorded = null;
+
+        public function __construct(private readonly ProductReview $review) {}
 
         public function create(array $data): ProductReview {
             throw new BadMethodCallException;
@@ -56,9 +55,11 @@ it("normalizes order id and returns caller's reviews and driver rating", functio
         }
     };
 
-    $driverRepo = new class($driverRating, $recordedDriverLookup) implements DriverRatingRepositoryInterface {
-        /** @param ?array{0: string, 1: string} $recorded */
-        public function __construct(private DriverRating $rating, private mixed &$recorded) {}
+    $driverRepo = new class($driverRating) implements DriverRatingRepositoryInterface {
+        /** @var ?array{0: string, 1: string} */
+        public ?array $recorded = null;
+
+        public function __construct(private readonly DriverRating $rating) {}
 
         public function create(array $data): DriverRating {
             throw new BadMethodCallException;
@@ -84,13 +85,17 @@ it("normalizes order id and returns caller's reviews and driver rating", functio
     };
 
     $service = new OrderReviewStatusService($productRepo, $driverRepo);
-    $caller = new AccessClaims("11111111-2222-3333-4444-555555555555", 10, "buyer@kinetix.test", "customer");
+    $caller = AccessClaims::fromPayload([
+        "sub" => "11111111-2222-3333-4444-555555555555",
+        "email" => "buyer@kinetix.test",
+        "role" => "customer",
+    ]);
 
     $result = $service->getMyOrderReviews($caller, "5F2B8C1E-4A7D-4E93-B6C0-1D8E2F3A4B01");
 
     expect($result["order_id"])->toBe("5f2b8c1e-4a7d-4e93-b6c0-1d8e2f3a4b01");
     expect($result["product_reviews"])->toBe([$review]);
     expect($result["driver_rating"])->toBe($driverRating);
-    expect($recordedProductLookup)->toBe(["5f2b8c1e-4a7d-4e93-b6c0-1d8e2f3a4b01", "11111111-2222-3333-4444-555555555555"]);
-    expect($recordedDriverLookup)->toBe(["5f2b8c1e-4a7d-4e93-b6c0-1d8e2f3a4b01", "11111111-2222-3333-4444-555555555555"]);
+    expect($productRepo->recorded)->toBe(["5f2b8c1e-4a7d-4e93-b6c0-1d8e2f3a4b01", "11111111-2222-3333-4444-555555555555"]);
+    expect($driverRepo->recorded)->toBe(["5f2b8c1e-4a7d-4e93-b6c0-1d8e2f3a4b01", "11111111-2222-3333-4444-555555555555"]);
 });
