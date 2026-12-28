@@ -40,6 +40,12 @@ class EloquentDriverRatingRepository implements DriverRatingRepositoryInterface 
         return DriverRating::where("driver_principal_id", $driverPrincipalId)->count();
     }
 
+    public function findByOrderAndCustomer(string $orderId, string $customerPrincipalId): ?DriverRating {
+        return DriverRating::where("order_id", $orderId)
+            ->where("customer_principal_id", $customerPrincipalId)
+            ->first();
+    }
+
     private function authorsRatingId(array $data): ?string {
         $id = DriverRating::where("order_id", $data["order_id"])
             ->where("driver_principal_id", $data["driver_principal_id"])

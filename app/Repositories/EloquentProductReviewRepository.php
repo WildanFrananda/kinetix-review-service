@@ -57,6 +57,15 @@ class EloquentProductReviewRepository implements ProductReviewRepositoryInterfac
         return ProductReview::where("merchant_principal_id", $merchantPrincipalId)->count();
     }
 
+    public function getByOrderAndCustomer(string $orderId, string $customerPrincipalId): array {
+        return ProductReview::where("order_id", $orderId)
+            ->where("customer_principal_id", $customerPrincipalId)
+            ->orderBy("created_at")
+            ->orderBy("id")
+            ->get()
+            ->all();
+    }
+
     private function authorsReviewId(array $data): ?string {
         $id = ProductReview::where("order_id", $data["order_id"])
             ->where("product_id", $data["product_id"])
