@@ -19,4 +19,6 @@ interface DriverRatingRepositoryInterface {
     public function getAverageRatingByDriverId(string $driverPrincipalId): float;
 
     public function getTotalCountByDriverId(string $driverPrincipalId): int;
+
+    public function findByOrderAndCustomer(string $orderId, string $customerPrincipalId): ?DriverRating;
 }

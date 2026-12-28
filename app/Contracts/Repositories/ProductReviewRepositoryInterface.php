@@ -25,4 +25,7 @@ interface ProductReviewRepositoryInterface {
     public function getAverageRatingByMerchantId(string $merchantPrincipalId): float;
 
     public function getTotalCountByMerchantId(string $merchantPrincipalId): int;
+
+    /** @return array<int, ProductReview> */
+    public function getByOrderAndCustomer(string $orderId, string $customerPrincipalId): array;
 }
